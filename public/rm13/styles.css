@@ -303,6 +303,18 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
   transform: translateX(var(--portrait-offset));
 }
 .hero__photo { height: min(68svh, 66vw, 760px); width: auto; max-width: none; transform-origin: 50% 100%; }
+.hero__fade {
+  position: absolute; inset: auto 0 0; z-index: 2;
+  height: clamp(2rem, 5vw, 5.25rem);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(10, 10, 10, .28) 35%,
+    rgba(10, 10, 10, .82) 78%,
+    var(--black) calc(100% - 1px)
+  );
+}
 .hero__bottom {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: 2rem; z-index: 3;
   display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem;
@@ -312,21 +324,8 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
 .scroll-hint__line::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 40%; background: var(--black); animation: scrollLine 1.8s var(--ease-io) infinite; }
 @keyframes scrollLine { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
 
-/* Transição da abertura para a bio */
-.brand-divider {
-  position: relative; isolation: isolate; display: grid; place-items: center;
-  height: clamp(3rem, 6vw, 5.5rem); overflow: hidden; background: var(--black);
-}
-.brand-divider::before, .brand-divider::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.brand-divider::before { background: var(--yellow); clip-path: polygon(0 0, 100% 0, 100% 82%, 0 34%); }
-.brand-divider::after { background: var(--white); clip-path: polygon(0 0, 100% 0, 100% 74%, 0 26%); }
-.brand-divider__mark {
-  display: inline-block; padding: .4em .95em; background: var(--yellow); color: var(--black);
-  font: clamp(1.05rem, 1.7vw, 1.55rem) / 1 var(--display); letter-spacing: .06em;
-  clip-path: polygon(.5em 0, 100% 0, calc(100% - .5em) 100%, 0 100%);
-}
-
 /* ---------- 8. Bio ---------- */
+.hero + .section { padding-block-start: clamp(5rem, 8vw, 7.5rem); }
 .bio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--pad); align-items: start; }
 .bio__text { font-size: clamp(1.55rem, 3.2vw, 3.1rem); line-height: 1.18; font-weight: 500; letter-spacing: -.02em; }
 .bio__meta { margin-top: 2.5rem; max-width: 46ch; color: var(--gray); font-size: 1.05rem; }
