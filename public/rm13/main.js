@@ -100,6 +100,14 @@
   const heroTitle = $('.hero__title', hero);
   const heroWords = $$('.hero__word', heroTitle);
   const heroChars = heroWords.flatMap(splitText);
+  const heroMid = (heroChars.length - 1) / 2;
+  heroChars.forEach((char, index) => {
+    const glyph = document.createElement('span');
+    glyph.className = 'hero__glyph';
+    glyph.style.setProperty('--hero-letter-offset', index - heroMid);
+    char.before(glyph);
+    glyph.append(char);
+  });
   const splitTargets = $$('[data-split]').map(el => ({ el, chars: splitText(el) }));
 
   /* ---------- 3. Loader + intro do hero ---------- */
@@ -145,63 +153,41 @@
 
   /* ---------- 4. Hero: letras se aproximam no scroll ---------- */
   if (animate) {
-    const mid = (heroChars.length - 1) / 2;
-    const spread = () => {
-      const first = heroWords[0];
-      const last = heroWords[heroWords.length - 1];
-      const wordsWidth = last.offsetLeft + last.offsetWidth - first.offsetLeft;
-      const room = heroTitle.clientWidth - wordsWidth - 24;
-      return Math.max(0, Math.min(heroTitle.clientWidth * 0.03, 52, room / (heroChars.length - 1)));
+    const fitTitle = () => {
+      const title = heroTitle.getBoundingClientRect();
+      const first = heroWords[0].getBoundingClientRect();
+      const last = heroWords[heroWords.length - 1].getBoundingClientRect();
+      const room = Math.min(first.left - title.left, title.right - last.right) - 12;
+      const spread = Math.max(0, Math.min(title.width * 0.03, 52, room / heroMid));
+      hero.style.setProperty('--hero-letter-spread', `${spread}px`);
     };
-    gsap.fromTo(heroChars,
-      { x: i => (i - mid) * spread() },
-      { x: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8, invalidateOnRefresh: true } });
+    fitTitle();
+    if ('ResizeObserver' in window) {
+      const titleObserver = new ResizeObserver(fitTitle);
+      titleObserver.observe(heroTitle);
+      heroWords.forEach(word => titleObserver.observe(word));
+    } else {
+      window.addEventListener('resize', fitTitle);
+      document.fonts?.ready.then(fitTitle);
+    }
+
+    gsap.fromTo(heroTitle,
+      { '--hero-spread-progress': 1 },
+      { '--hero-spread-progress': 0, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.8 } });
     gsap.to('.hero__photo', { yPercent: 10, scale: 1.06, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     gsap.to('.hero__num', { yPercent: -35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   }
 
-  /* ---------- 5. Stack: carrossel horizontal com pin ---------- */
-  const stack = $('.stack');
-  const track = $('.stack__track');
-  const viewport = $('.stack__viewport');
-  const bar = $('.stack__bar');
-  const setBar = p => { if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`; };
-
-  if (viewport) {
-    viewport.addEventListener('scroll', () => {
-      const max = viewport.scrollWidth - viewport.clientWidth;
-      setBar(max > 0 ? viewport.scrollLeft / max : 0);
-    }, { passive: true });
-
-    if (!prefersReduced && 'IntersectionObserver' in window) {
-      const revealLogos = new IntersectionObserver((entries, observer) => {
-        entries.filter(entry => entry.intersectionRatio >= 0.5).forEach(({ target }, index) => {
-          target.style.setProperty('--logo-delay', `${index * 55}ms`);
-          target.classList.add('is-revealed');
-          observer.unobserve(target);
-        });
-      }, { threshold: 0.5 });
-      $$('.stack__mark', viewport).forEach(logo => revealLogos.observe(logo));
-    }
-  }
-
-  if (hasGSAP && stack && track && viewport) {
-    const mm = gsap.matchMedia();
-    // Desktop: pin + scroll horizontal. Mobile: swipe nativo (CSS).
-    mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
-      stack.classList.add('is-pinned');
-      const dist = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
-      gsap.to(track, {
-        x: () => -dist(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: stack, start: 'top top', end: () => '+=' + Math.min(dist(), window.innerHeight * 3.5),
-          pin: true, scrub: 1, invalidateOnRefresh: true, anticipatePin: 1,
-          onUpdate: self => setBar(self.progress)
-        }
+  /* ---------- 5. Stack: entrada das logos ---------- */
+  if (!prefersReduced && 'IntersectionObserver' in window) {
+    const revealLogos = new IntersectionObserver((entries, observer) => {
+      entries.filter(entry => entry.isIntersecting).forEach(({ target }, index) => {
+        target.style.setProperty('--logo-delay', `${Math.min(index * 40, 280)}ms`);
+        target.classList.add('is-revealed');
+        observer.unobserve(target);
       });
-      return () => { stack.classList.remove('is-pinned'); setBar(0); };
-    });
+    }, { threshold: 0.25 });
+    $$('.stack__mark').forEach(logo => revealLogos.observe(logo));
   }
 
   /* ---------- 6. Reveals (títulos e blocos) ---------- */
@@ -258,7 +244,14 @@
     el: m, track: $('.marquee__track', m), group: $('.marquee__group', m),
     dir: m.dataset.direction === 'right' ? -1 : 1, x: 0, w: 0, visible: true
   }));
-  const measure = () => marquees.forEach(m => { m.w = m.group.getBoundingClientRect().width; });
+  const measure = () => marquees.forEach(m => {
+    m.w = m.group.offsetWidth;
+    if (!m.w) return;
+    const groupCount = Math.ceil(m.el.clientWidth / m.w) + 1;
+    while (m.track.childElementCount < groupCount) m.track.append(m.group.cloneNode(true));
+    while (m.track.childElementCount > groupCount) m.track.lastElementChild.remove();
+    m.x %= m.w;
+  });
   measure();
   window.addEventListener('resize', measure);
   if (document.fonts) document.fonts.ready.then(measure);
@@ -317,6 +310,7 @@
     const hash = '#' + section.id;
     if (hash === currentLocation) return;
     currentLocation = hash;
+    root.classList.toggle('contact-active', hash === '#contato');
     navigationLinks.forEach(link => {
       if (link.hash === hash) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
