@@ -246,6 +246,7 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
 /* ---------- 7. Hero ---------- */
 .hero {
   --portrait-offset: min(5.5vw, 105px);
+  --hero-halo-opacity: 1;
   position: relative; isolation: isolate; min-height: 100svh;
   overflow: hidden; background: var(--white); color: var(--black);
 }
@@ -256,6 +257,7 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
   mask-image: radial-gradient(ellipse 48% 62% at calc(50% + var(--portrait-offset)) 52%, transparent 34%, #000 100%);
 }
 .hero::after {
+  opacity: var(--hero-halo-opacity);
   background: radial-gradient(ellipse min(29vw, 27rem) 46% at calc(50% + var(--portrait-offset)) 56%, rgba(255, 196, 0, .42), rgba(255, 196, 0, .17) 47%, transparent 86%);
 }
 .hero__top {
@@ -326,13 +328,19 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
 
 /* ---------- 8. Bio ---------- */
 .hero + .section { padding-block-start: clamp(5rem, 8vw, 7.5rem); }
-.bio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--pad); align-items: start; }
+.bio {
+  --bio-accent-progress: 1;
+  --bio-art-opacity: 1;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--pad); align-items: start;
+}
+.bio .eyebrow::before { transform: scaleX(var(--bio-accent-progress)); transform-origin: left; }
 .bio__setup {
   width: min(100%, 18.75rem);
   aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: center 44%;
   border-radius: 4px;
+  opacity: var(--bio-art-opacity);
 }
 .bio__text { font-size: clamp(1.55rem, 3.2vw, 3.1rem); line-height: 1.18; font-weight: 500; letter-spacing: -.02em; }
 .bio__meta { margin-top: 2.5rem; max-width: 46ch; color: var(--gray); font-size: 1.05rem; }
@@ -375,8 +383,8 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
   fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
 }
 .stack__mark:hover .stack__logo { translate: 0 -.25rem; }
-.stack__mark.is-revealed .stack__logo { animation: stack-logo-in .7s var(--ease-out) var(--logo-delay, 0ms) both; }
-@keyframes stack-logo-in { from { opacity: .35; transform: translateY(.6rem); } }
+.stack__mark.is-revealed .stack__logo { animation: stack-logo-in .65s var(--ease-out) var(--logo-delay, 0ms) backwards; }
+@keyframes stack-logo-in { from { opacity: .5; transform: translateY(.4rem) scale(.92); } }
 
 /* ---------- 12. Número 13 ---------- */
 .numero { position: relative; min-height: 100svh; overflow: hidden; display: grid; place-items: center; padding: 6rem var(--pad); background: var(--white); color: var(--black); text-align: center; }
@@ -477,7 +485,14 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
 .contact__title { font-size: clamp(3rem, 13vw, 13.5rem); line-height: .88; }
 .contact__mail { display: inline-block; transition: color .4s; }
 .contact__mail:hover { color: var(--white); }
-.contact__links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--black); }
+.contact__links {
+  --contact-rule-progress: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 2px;
+}
+.contact__links::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 2px;
+  background: var(--black); transform: scaleX(var(--contact-rule-progress)); transform-origin: left;
+}
 .contact__link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: end; padding: 1.5rem 1.5rem 1.5rem 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); font-weight: 600; overflow-wrap: anywhere; }
 .contact__link small { grid-column: 1 / -1; font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; opacity: .65; }
 .contact__bottom { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: .85rem; font-weight: 500; }
@@ -496,7 +511,12 @@ a:hover .u-link, a:focus-visible .u-link, .u-link:hover { background-size: 100% 
   .bio .eyebrow { margin-bottom: 0; }
   .bio__setup { display: none; }
   .bio__text {
+    position: relative; isolation: isolate;
     padding-block: clamp(3.25rem, 13vw, 4.5rem);
+  }
+  .bio__text::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    opacity: var(--bio-art-opacity);
     background:
       linear-gradient(90deg, var(--black), transparent 14% 86%, var(--black)),
       linear-gradient(180deg, var(--black), rgba(10, 10, 10, .60) 25% 75%, var(--black)),

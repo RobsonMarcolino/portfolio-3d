@@ -171,9 +171,12 @@
       document.fonts?.ready.then(fitTitle);
     }
 
-    gsap.fromTo(heroTitle,
-      { '--hero-spread-progress': 1 },
-      { '--hero-spread-progress': 0, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.8 } });
+    gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.8 }
+    })
+      .fromTo(heroTitle, { '--hero-spread-progress': 1 }, { '--hero-spread-progress': 0 }, 0)
+      .to(hero, { '--hero-halo-opacity': 0.32 }, 0);
     gsap.to('.hero__photo', { yPercent: 10, scale: 1.06, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
     gsap.to('.hero__num', { yPercent: -35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
   }
@@ -208,19 +211,41 @@
     });
   }
 
-  /* ---------- 7. Seções com scroll scrubbed ---------- */
+  /* ---------- 7. Transições das seções ---------- */
   if (animate) {
-    // Número 13 em parallax
-    gsap.fromTo('.numero__wrap', { yPercent: -14 }, { yPercent: 14, ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top bottom', end: 'bottom top', scrub: true } });
-    gsap.fromTo('.numero__13--fill', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(58% 0 0 0)', ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top 70%', end: 'center center', scrub: true } });
-
-    // Projetos: imagem entra com máscara
-    $$('.project__media').forEach(m => {
-      gsap.fromTo(m, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut', scrollTrigger: { trigger: m, start: 'top 88%', once: true } });
+    gsap.from('.bio', {
+      '--bio-accent-progress': 0, '--bio-art-opacity': 0.35,
+      duration: 0.85, ease: 'power2.out',
+      scrollTrigger: { trigger: '.bio', start: 'top 88%', once: true }
     });
 
-    // Marca d'água do footer
-    gsap.fromTo('.contact__watermark', { xPercent: -42 }, { xPercent: -58, ease: 'none', scrollTrigger: { trigger: '.contact', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+    $$('.project__media').forEach((media, index) => {
+      gsap.fromTo(media, {
+        clipPath: index % 2 === 0 ? 'inset(0% 74% 0% 0%)' : 'inset(0% 0% 0% 74%)'
+      }, {
+        clipPath: 'inset(0% 0% 0% 0%)', clearProps: 'clipPath',
+        duration: 0.8, delay: (index % 2) * 0.1, ease: 'power3.out',
+        scrollTrigger: { trigger: media, start: 'top 90%', once: true }
+      });
+    });
+
+    gsap.fromTo('.numero__wrap', { yPercent: -10 }, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top bottom', end: 'bottom top', scrub: 0.65 } });
+    gsap.fromTo('.numero__13--fill', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(58% 0 0 0)', ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top 70%', end: 'center center', scrub: 0.65 } });
+    gsap.from('.numero__cite', {
+      y: 10, opacity: 0.4, duration: 0.65, ease: 'power2.out',
+      scrollTrigger: { trigger: '.numero__cite', start: 'top 90%', once: true }
+    });
+
+    const contactLinks = $('.contact__links');
+    gsap.timeline({
+      defaults: { ease: 'power2.out' },
+      scrollTrigger: { trigger: contactLinks, start: 'top 92%', once: true }
+    })
+      .from(contactLinks, { '--contact-rule-progress': 0, duration: 0.7 })
+      .from($$('.contact__link', contactLinks), {
+        y: 12, opacity: 0.6, stagger: 0.085, duration: 0.55, clearProps: 'transform,opacity'
+      }, 0.12);
+    gsap.fromTo('.contact__watermark', { xPercent: -42 }, { xPercent: -58, ease: 'none', scrollTrigger: { trigger: '.contact', start: 'top bottom', end: 'bottom bottom', scrub: 0.7 } });
   }
 
   // Bio: reveal linha a linha (depois das fontes, para quebrar certo)
@@ -229,8 +254,8 @@
       if (!animate) return;
       const { text, inners } = splitLines(el);
       gsap.from(inners, {
-        yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.09,
-        scrollTrigger: { trigger: el, start: 'top 82%', once: true },
+        yPercent: 110, duration: 0.8, ease: 'power3.out', stagger: 0.075,
+        scrollTrigger: { trigger: el, start: 'top 87%', once: true },
         onComplete: () => { el.textContent = text; } // volta a texto puro (responsivo)
       });
     });
