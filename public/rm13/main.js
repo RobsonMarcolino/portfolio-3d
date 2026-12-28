@@ -1,5 +1,5 @@
 /* =========================================================
-   RM13 — Portfólio | main.js
+   RM10 — Portfólio | main.js
    GSAP + ScrollTrigger + Lenis (via CDN). Se as libs não
    carregarem, o site continua 100% visível e navegável.
    ========================================================= */
@@ -33,8 +33,11 @@
 
   const scrollToTarget = target => {
     if (!target) return;
-    if (lenis) lenis.scrollTo(target, { duration: 1.6 });
-    else target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+    const isTop = target.id === 'top';
+    const behavior = prefersReduced ? 'auto' : 'smooth';
+    if (lenis) lenis.scrollTo(isTop ? 0 : target, { duration: 1.6 });
+    else if (isTop) window.scrollTo({ top: 0, behavior });
+    else target.scrollIntoView({ behavior });
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
   };
@@ -97,18 +100,26 @@
   }
 
   const hero = $('.hero');
-  const heroTitle = $('.hero__title', hero);
-  const heroWords = $$('.hero__word', heroTitle);
-  const heroChars = heroWords.flatMap(splitText);
-  const heroMid = (heroChars.length - 1) / 2;
-  heroChars.forEach((char, index) => {
-    const glyph = document.createElement('span');
-    glyph.className = 'hero__glyph';
-    glyph.style.setProperty('--hero-letter-offset', index - heroMid);
-    char.before(glyph);
-    glyph.append(char);
-  });
+  const heroChars = $$('.hero__word', hero).flatMap(splitText);
   const splitTargets = $$('[data-split]').map(el => ({ el, chars: splitText(el) }));
+
+  const heroTicker = $('.hero__ticker', hero);
+  const heroTickerTrack = $('.hero__ticker-track', heroTicker);
+  heroTickerTrack.append(heroTickerTrack.firstElementChild.cloneNode(true));
+  heroTickerTrack.classList.add('is-ready');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => heroTicker.classList.toggle('is-offscreen', !entry.isIntersecting)).observe(hero);
+  }
+  if (finePointer && !prefersReduced) {
+    const heroPanel = $('.hero__panel', hero);
+    heroPanel.addEventListener('pointermove', event => {
+      const bounds = heroPanel.getBoundingClientRect();
+      heroPanel.style.setProperty('--hero-dot-x', `${event.clientX - bounds.left}px`);
+      heroPanel.style.setProperty('--hero-dot-y', `${event.clientY - bounds.top}px`);
+      heroPanel.style.setProperty('--hero-dot-opacity', '1');
+    }, { passive: true });
+    heroPanel.addEventListener('pointerleave', () => heroPanel.style.removeProperty('--hero-dot-opacity'));
+  }
 
   /* ---------- 3. Loader + intro do hero ---------- */
   const loader = $('.loader');
@@ -119,9 +130,11 @@
     if (!animate) return;
     gsap.timeline({ defaults: { ease: 'expo.out' } })
       .from(heroChars, { yPercent: 70, opacity: 0, duration: 1.3, stagger: 0.035 }, 0)
-      .from('.hero__photo', { y: 120, opacity: 0, duration: 1.6 }, 0.1)
-      .from('.hero__num', { y: 200, opacity: 0, duration: 1.6 }, 0.2)
-      .from(['.hero__top', '.hero__bottom'], { y: 24, opacity: 0, duration: 1, stagger: 0.1 }, 0.5);
+      .from('.hero__photo', { y: 84, opacity: 0, duration: 1.5 }, 0.1)
+      .from('.hero__orbit', { scale: 0.9, opacity: 0, duration: 1.2 }, 0.16)
+      .from('.hero__identity', { y: 9, opacity: 0, duration: 0.75 }, 0.36)
+      .from('.hero__cta', { y: 12, opacity: 0, duration: 0.85 }, 0.44)
+      .from('.hero__signature', { opacity: 0, duration: 0.9 }, 0.55);
   }
 
   const loaderStyle = loader && getComputedStyle(loader);
@@ -151,34 +164,14 @@
     loader?.remove();
   }
 
-  /* ---------- 4. Hero: letras se aproximam no scroll ---------- */
+  /* ---------- 4. Hero: saída da tipografia ---------- */
   if (animate) {
-    const fitTitle = () => {
-      const title = heroTitle.getBoundingClientRect();
-      const first = heroWords[0].getBoundingClientRect();
-      const last = heroWords[heroWords.length - 1].getBoundingClientRect();
-      const room = Math.min(first.left - title.left, title.right - last.right) - 12;
-      const spread = Math.max(0, Math.min(title.width * 0.03, 52, room / heroMid));
-      hero.style.setProperty('--hero-letter-spread', `${spread}px`);
-    };
-    fitTitle();
-    if ('ResizeObserver' in window) {
-      const titleObserver = new ResizeObserver(fitTitle);
-      titleObserver.observe(heroTitle);
-      heroWords.forEach(word => titleObserver.observe(word));
-    } else {
-      window.addEventListener('resize', fitTitle);
-      document.fonts?.ready.then(fitTitle);
-    }
-
     gsap.timeline({
       defaults: { ease: 'none' },
-      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.8 }
+      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom 28%', scrub: 0.65 }
     })
-      .fromTo(heroTitle, { '--hero-spread-progress': 1 }, { '--hero-spread-progress': 0 }, 0)
-      .to(hero, { '--hero-halo-opacity': 0.32 }, 0);
-    gsap.to('.hero__photo', { yPercent: 10, scale: 1.06, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-    gsap.to('.hero__num', { yPercent: -35, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      .to(hero, { '--hero-halo-opacity': 0.32 }, 0)
+      .to('.hero__content', { y: -18, opacity: 0.88 }, 0);
   }
 
   /* ---------- 5. Stack: entrada das logos ---------- */
@@ -197,31 +190,42 @@
   if (animate) {
     splitTargets.forEach(({ el, chars }) => {
       gsap.from(chars, {
-        yPercent: 115, duration: 1.05, ease: 'expo.out',
-        stagger: 0.022,
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+        yPercent: 105, duration: 0.82, ease: 'power3.out',
+        stagger: 0.019,
+        scrollTrigger: { trigger: el, start: 'top 85%', once: true }
       });
     });
 
     $$('[data-reveal]').forEach(el => {
       gsap.from(el, {
-        y: 50, opacity: 0, duration: 1.1, ease: 'expo.out',
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true }
+        y: 18, opacity: 0.48, duration: 0.68, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 91%', once: true }
       });
     });
   }
 
   /* ---------- 7. Transições das seções ---------- */
   if (animate) {
-    gsap.from('.bio', {
-      '--bio-accent-progress': 0, '--bio-art-opacity': 0.35,
-      duration: 0.85, ease: 'power2.out',
-      scrollTrigger: { trigger: '.bio', start: 'top 88%', once: true }
+    $$('[data-section-panel]').forEach(panel => {
+      gsap.from(panel, {
+        y: () => Math.min(34, window.innerHeight * 0.045),
+        scale: 0.973, transformOrigin: 'center top', '--panel-rule-progress': 0.12,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: panel.closest('section, footer'), start: 'top 97%', end: 'top 52%',
+          scrub: 0.55, invalidateOnRefresh: true
+        }
+      });
+    });
+
+    gsap.from('.about', {
+      '--about-divider-progress': 0.42, ease: 'none',
+      scrollTrigger: { trigger: '.about', start: 'top 98%', end: 'top 45%', scrub: 0.5 }
     });
 
     $$('.project__media').forEach((media, index) => {
       gsap.fromTo(media, {
-        clipPath: index % 2 === 0 ? 'inset(0% 74% 0% 0%)' : 'inset(0% 0% 0% 74%)'
+        clipPath: index % 2 === 0 ? 'inset(0% 58% 0% 0%)' : 'inset(0% 0% 0% 58%)'
       }, {
         clipPath: 'inset(0% 0% 0% 0%)', clearProps: 'clipPath',
         duration: 0.8, delay: (index % 2) * 0.1, ease: 'power3.out',
@@ -230,7 +234,7 @@
     });
 
     gsap.fromTo('.numero__wrap', { yPercent: -10 }, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top bottom', end: 'bottom top', scrub: 0.65 } });
-    gsap.fromTo('.numero__13--fill', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(58% 0 0 0)', ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top 70%', end: 'center center', scrub: 0.65 } });
+    gsap.fromTo('.numero__digit--fill', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(58% 0 0 0)', ease: 'none', scrollTrigger: { trigger: '.numero', start: 'top 70%', end: 'center center', scrub: 0.65 } });
     gsap.from('.numero__cite', {
       y: 10, opacity: 0.4, duration: 0.65, ease: 'power2.out',
       scrollTrigger: { trigger: '.numero__cite', start: 'top 90%', once: true }
@@ -330,6 +334,7 @@
   let currentLocation;
 
   function updateCurrentLocation() {
+    root.classList.toggle('navigation-visible', hero.getBoundingClientRect().bottom <= 1);
     const marker = window.innerHeight * 0.3;
     const section = navigationSections.find(target => target.getBoundingClientRect().top <= marker) || hero;
     const hash = '#' + section.id;
@@ -345,6 +350,7 @@
   window.addEventListener('scroll', updateCurrentLocation, { passive: true });
   window.addEventListener('resize', updateCurrentLocation);
   window.addEventListener('load', updateCurrentLocation);
+  window.addEventListener('pageshow', updateCurrentLocation);
   updateCurrentLocation();
 
   function setMenu(open) {
