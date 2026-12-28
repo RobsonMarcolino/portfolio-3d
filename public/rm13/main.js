@@ -108,17 +108,7 @@
   heroTickerTrack.append(heroTickerTrack.firstElementChild.cloneNode(true));
   heroTickerTrack.classList.add('is-ready');
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => heroTicker.classList.toggle('is-offscreen', !entry.isIntersecting)).observe(hero);
-  }
-  if (finePointer && !prefersReduced) {
-    const heroPanel = $('.hero__panel', hero);
-    heroPanel.addEventListener('pointermove', event => {
-      const bounds = heroPanel.getBoundingClientRect();
-      heroPanel.style.setProperty('--hero-dot-x', `${event.clientX - bounds.left}px`);
-      heroPanel.style.setProperty('--hero-dot-y', `${event.clientY - bounds.top}px`);
-      heroPanel.style.setProperty('--hero-dot-opacity', '1');
-    }, { passive: true });
-    heroPanel.addEventListener('pointerleave', () => heroPanel.style.removeProperty('--hero-dot-opacity'));
+    new IntersectionObserver(([entry]) => hero.classList.toggle('is-offscreen', !entry.isIntersecting)).observe(hero);
   }
 
   /* ---------- 3. Loader + intro do hero ---------- */
